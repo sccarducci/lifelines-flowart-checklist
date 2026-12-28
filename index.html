@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05331f">
+  <title>Lifelines FlowArt Checklist</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+</head>
+<body data-category="Trace">
+  <header class="brand">
+    <div class="brand-name">Lifelines <span>FlowArt</span></div>
+    <div class="brand-caption">a little creativity, a lot of calm</div>
+  </header>
+  <main>
+    <section class="account-card" aria-label="Your account">
+      <div id="signed-out">
+        <h1>Your personal checklist</h1>
+        <p>Sign in with your email to save your progress and pick up on any device.</p>
+        <form id="login-form">
+          <label class="sr-only" for="email">Email address</label>
+          <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          <button class="primary" type="submit" disabled>Email me a sign-in link</button>
+        </form>
+        <p id="auth-message" class="message" aria-live="polite"></p>
+      </div>
+      <div id="signed-in" hidden>
+        <span class="signed-label">Signed in as <strong id="user-email"></strong></span>
+        <button id="sign-out" class="quiet" type="button">Sign out</button>
+        <span id="save-status" class="save-status" aria-live="polite">Your checklist syncs automatically.</span>
+      </div>
+      <p id="setup-message" class="setup-message">Connect this site to Supabase to enable secure sign-in and cloud-saved checklists. Follow the setup steps in the README.</p>
+    </section>
+
+    <section id="checklist" hidden>
+      <nav class="tabs" id="tabs" aria-label="Checklist categories"></nav>
+      <header class="title-banner">
+        <div>
+          <h2 id="category-title">Trace</h2>
+          <p id="category-tagline"></p>
+        </div>
+        <div class="progress-copy" id="progress-copy"></div>
+        <div class="progress-track" role="progressbar" aria-label="Category progress" aria-valuemin="0" aria-valuemax="100">
+          <div id="progress-fill"></div>
+        </div>
+      </header>
+      <section class="list-card">
+        <div class="list-tools">
+          <label class="sr-only" for="search">Search collections</label>
+          <input id="search" type="search" placeholder="Search collections…">
+          <span id="shown-count"></span>
+        </div>
+        <ul id="items" class="items"></ul>
+        <p id="empty-state" class="empty-state" hidden>No collections match. Try another search.</p>
+      </section>
+      <details class="add-card">
+        <summary>Add a collection</summary>
+        <form id="add-form" class="add-form">
+          <label class="sr-only" for="new-name">Collection name</label>
+          <input id="new-name" type="text" maxlength="100" placeholder="Collection name" required>
+          <label class="sr-only" for="new-category">Category</label>
+          <select id="new-category"></select>
+          <button class="primary" type="submit">Add collection</button>
+        </form>
+      </details>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
