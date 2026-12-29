@@ -4,9 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lifelines FlowArt checklist</title>
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
+  <link rel="stylesheet" href="https://googleapis.com">
   <link rel="stylesheet" href="styles.css" />
   <script src="config.js"></script>
 </head>
@@ -18,12 +16,10 @@
   </header>
 
   <main class="container">
-    <!-- Setup Warning -->
     <div id="setup-message" class="card warning-card" hidden>
       Connect this site to Supabase in <code>config.js</code> to enable checklist sync.
     </div>
 
-    <!-- Sign-In Card -->
     <section id="signed-out" class="card auth-card">
       <h2>Your personal checklist</h2>
       <p class="muted">Sign in to save your progress across devices, or jump right in.</p>
@@ -35,7 +31,6 @@
       <p id="auth-message" class="status-msg"></p>
     </section>
 
-    <!-- Signed-In Status Bar -->
     <div id="signed-in" class="account-bar" hidden>
       <div>
         <span class="muted">Signed in as <strong id="user-email"></strong></span>
@@ -44,18 +39,14 @@
       <button type="button" id="sign-out" class="signout-btn">Sign out</button>
     </div>
 
-    <!-- Main Canva-Style Checklist -->
     <section id="checklist" hidden>
-      <!-- 2-Column Color-Coded Category Cards -->
       <div id="tabs" class="category-grid" role="tablist"></div>
 
-      <!-- Dashed Active Category Banner -->
       <div class="active-banner">
         <h2 id="category-title">TRACE</h2>
         <span id="category-tagline" class="banner-script">to unwind</span>
       </div>
 
-      <!-- Progress Bar -->
       <div class="progress-wrap">
         <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div id="progress-fill" class="progress-fill"></div>
@@ -63,20 +54,16 @@
         <div id="progress-copy" class="progress-copy">0 of 0 done</div>
       </div>
 
-      <!-- Dashed Filter Box (Style, Size, Ink, Edition) -->
       <div id="filter-panel" class="filter-panel"></div>
 
-      <!-- Search & Count -->
       <div class="search-row">
         <input id="search" type="search" placeholder="Search book title..." />
         <span id="shown-count" class="shown-count"></span>
       </div>
 
-      <!-- Book Cards Grid -->
       <ul id="items" class="book-grid"></ul>
       <div id="empty-state" class="empty-state" hidden>No books match those filters yet!</div>
 
-      <!-- Add Custom Item Box -->
       <form id="add-form" class="add-card">
         <h3>Add a personal item</h3>
         <div class="add-row">
