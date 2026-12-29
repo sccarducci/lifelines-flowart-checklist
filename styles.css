@@ -143,3 +143,36 @@ body[data-category="Bonus Pages"] { --bg: #fdeef3; --line: #f7d3e1; --accent: #d
   .list-card { padding: 10px; }
   .list-tools { align-items: stretch; flex-direction: column; }
 }
+/* Book Cover Thumbnails & Metadata Pills */
+.item-cover {
+  width: 44px;
+  height: 58px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  flex-shrink: 0;
+  background: #f4f7f5;
+}
+
+.item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.item-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.meta-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.06);
+  color: inherit;
+  opacity: 0.85;
+}
