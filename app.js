@@ -3,10 +3,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // PASTE YOUR PUBLISHED GOOGLE SHEET CSV LINK (ENDING IN /pub?output=csv) BELOW:
 const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHxyXDUFLk4LfzmVZv2XL50y-3LRvwlStcftwgckOQfgzerw4zvANySPHt3FmczNyNdTxALIMr6x5q/pub?output=csv";
 
-const categories = ["Trace", "Dot", "Color", "Stitch", "Bonus Pages"];
-const colors = { Trace: "#1e7e46", Dot: "#1d6fa5", Color: "#6f3596", Stitch: "#c26528", "Bonus Pages": "#c93b76" };
-const icons = { Trace: "🌀", Dot: "💠", Color: "🎨", Stitch: "✖️", "Bonus Pages": "📄" };
-const taglines = { Trace: "to unwind", Dot: "to discover", Color: "to calm", Stitch: "to soothe", "Bonus Pages": "downloadable" };
+const colors = { Trace: "#227a3b", Dot: "#2674b8", Color: "#7430a6", Stitch: "#bf662a", "Bonus Pages": "#d94f8a" };
+const tints = { Trace: "#eaf6ed", Dot: "#eaf2fa", Color: "#f2eaf8", Stitch: "#f8efe8", "Bonus Pages": "#faebf2" };
+const icons = {
+  Trace: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 14c0-1.7 1.3-3 3-3s3 1.3 3 3c0 3.3-2.7 6-6 6s-6-2.7-6-6c0-5 4-9 9-9s9 4 9 9c0 6.6-5.4 12-12 12S2 20.6 2 14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+  Dot: `<svg width="28" height="28" viewBox="0 0 28 28" fill="currentColor"><circle cx="14" cy="14" r="3"/><circle cx="14" cy="6.5" r="3"/><circle cx="14" cy="21.5" r="3"/><circle cx="7.5" cy="10.2" r="3"/><circle cx="20.5" cy="10.2" r="3"/><circle cx="7.5" cy="17.8" r="3"/><circle cx="20.5" cy="17.8" r="3"/></svg>`,
+  Color: `<svg width="28" height="28" viewBox="0 0 28 28" fill="currentColor"><path d="M14 4c5.5 0 10 3.8 10 9.5 0 5.2-4.2 10.5-10.2 10.5-5.3 0-9.8-3.8-9.8-9.2C4 9.2 8.2 4 14 4z"/></svg>`,
+  Stitch: `<svg width="28" height="28" viewBox="0 0 28 28" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l5 5M11 6l-5 5M17 6l5 5M22 6l-5 5M6 17l5 5M11 17l-5 5M17 17l5 5M22 17l-5 5"/></svg>`,
+  "Bonus Pages": `<svg width="28" height="28" viewBox="0 0 28 28" fill="currentColor"><rect x="6" y="5" width="16" height="19" rx="2.5"/><path d="M10 3v4M14 3v4M18 3v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10 12h8M10 16h8M10 20h5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/></svg>`
+};
 
 const rawCatalogData = [
   // TRACE
