@@ -1,27 +1,239 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+// PASTE YOUR PUBLISHED GOOGLE SHEET CSV LINK INSIDE THE QUOTES BELOW:
+const SHEET_CSV_URL = "PASTE_YOUR_GOOGLE_SHEET_CSV_LINK_HERE";
+
 const categories = ["Trace", "Dot", "Color", "Stitch", "Bonus Pages"];
 const colors = { Trace: "#2a8a3c", Dot: "#1b6bb5", Color: "#6b2fa0", Stitch: "#b0642c", "Bonus Pages": "#d0568a" };
 const taglines = { Trace: "to unwind", Dot: "to discover", Color: "to calm", Stitch: "to soothe", "Bonus Pages": "downloadable" };
-const catalog = {
-  Trace: "A Little Me Time|Beautiful Horizons|Brunch in Bloom|Desert Dreams|Fall Harvest|Gingerbread Delight|Jungle Oasis|Life with Pets|Once Upon a Bookshelf|Pack Your Bags|Peaceful Pause|Radiant Botanicals|Style Your Space|Tied with a Bow|Tropical Paradise|Wild Style|Woodland Whimsy",
-  Dot: "Americana|Birdsong in Bloom|Botanicals|Cabin Getaway|Café Comforts|Coastal Calm|Corner Café|Cottage Garden|Cozy Comforts|Cozy Companions|Cozy Cottage|Day at the Beach|Deck the Halls|Enchanted Forest|Enchanted Magic|Everyday Inspiration|Frosted Village|Furry Friends|Groovy Vibes|Holiday Helpers|Hometown Charm|In Full Bloom|Into the Deep|Into the Galaxy|Into the Wild|Landscapes|Lovestruck|Majestic Earth|Mediterranean|Merry Moments|Mindful Mandalas|Moonlit Garden|Museum Masterpieces|Natural Flow|Nature|Nature Walk|Nature's Wonders|Paws & Purrs|Plant Paradise|Pocket Positivity|Postcard Places|Pretty Petals|Pumpkins & Pastures|Secret Garden|Small Town Serenity|Snow Day|Snowed In|Snowflake Serenity|Sparkle & Shine|Spooky Season|Strolling Through Fall|Sunny Days|Sweater Weather|Sweetened with Love|The Great Outdoors|The North Pole|Wags & Whiskers|Winter's Glow|Winter Wonderland",
-  Color: "Animals|Citrus Coastline|Fall is in the Air|Foliage & Flowers|Foodie Fun|Fragrant Blooms|Frightful Fun|Home for the Holidays|Snowy Village|Wildlife|Winter Cheer",
-  Stitch: "Bloom by Bloom|Farmstand Favorites|Flutter & Flight|Garden Friends|Heart & Home|Home Sweet Home|Homegrown Garden|Sincerely Yours|Songbird Symphony|Spring Splendor|The Bloom Collection|The Cozy Life|Tranquil Waters",
-  "Bonus Pages": "Back to School|Black Friday|Botanicals|Brunch in Bloom|Café Comforts|Coastal Calm|Cottage Garden|Deck the Halls|Enchanted Magic|Fall Harvest|Father's Day|First Day of Fall|Frosted Village|Furry Friends|Gingerbread Delight|Holiday Gift Tags|Holiday Helpers|Into the Deep|Into the Galaxy|Into the Wild|Landscapes|Majestic Earth|Moonlit Garden|Nature's Wonders|Plant Paradise|Pocket Positivity|Postcard Places|Pretty Petals|Small Town Serenity|Snowed In|Snowflake Serenity|Stitch-by-Line Sample|Stitch-by-Line Test Stitches|Style Your Space|Summer Vacation|The North Pole|Tropical Paradise|Winter's Glow|Winter Wonderland|Woodland Whimsy"
-};
+
+// Full master catalog with your exact Type, Size, Ink Type, and Edition metadata
+const rawCatalogData = [
+  // TRACE
+  ["Trace", "A Little Me Time", "Trace-by-Line", "Full Size", "Standard", ""],
+  ["Trace", "Beautiful Horizons", "Trace-by-Line", "Full Size", "Standard", ""],
+  ["Trace", "Brunch in Bloom", "Trace-by-Line", "Full Size", "Standard", ""],
+  ["Trace", "Desert Dreams", "Trace-by-Groove", "Full Size", "Standard", ""],
+  ["Trace", "Fall Harvest", "Trace-by-Line", "Full Size", "Standard", "Seasonal"],
+  ["Trace", "Gingerbread Delight", "Trace-by-Line", "Full Size", "Standard", "Seasonal"],
+  ["Trace", "Jungle Oasis", "Trace-by-Groove", "Full Size", "Standard", ""],
+  ["Trace", "Life with Pets", "Trace-by-Line", "Full Size", "Standard", ""],
+  ["Trace", "Once Upon a Bookshelf", "Trace-by-Line", "Full Size", "Standard", ""],
+  ["Trace", "Pack Your Bags", "Trace-by-Letter", "Full Size", "Standard", ""],
+  ["Trace", "Peaceful Pause", "Trace Within", "Full Size", "Standard", ""],
+  ["Trace", "Radiant Botanicals", "Trace-by-Line", "Full Size", "Metallic", ""],
+  ["Trace", "Style Your Space", "Trace-to-Doodle", "Full Size", "Standard", ""],
+  ["Trace", "Tied with a Bow", "Trace-by-Line", "Full Size", "Standard", ""],
+  ["Trace", "Tropical Paradise", "Trace-by-Line", "Full Size", "Standard", ""],
+  ["Trace", "Wild Style", "Trace-to-Doodle", "Full Size", "Standard", ""],
+  ["Trace", "Woodland Whimsy", "Trace-by-Line", "Full Size", "Standard", ""],
+
+  // DOT
+  ["Dot", "Americana", "Dot-by-Letter", "Full Size", "Standard", "Limited Edition"],
+  ["Dot", "Birdsong in Bloom", "Dot-by-Letter", "Full Size", "Metallic", ""],
+  ["Dot", "Botanicals", "Dot-by-Letter", "Full Size", "Standard", ""],
+  ["Dot", "Cabin Getaway", "Dot-by-Letter", "Full Size", "Standard", ""],
+  ["Dot", "Café Comforts", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Dot", "Coastal Calm", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Dot", "Corner Café", "Dot-by-Letter", "Full Size", "Standard", ""],
+  ["Dot", "Cottage Garden", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Dot", "Cozy Comforts", "Dot-by-Letter", "Mini Express", "Standard", ""],
+  ["Dot", "Cozy Companions", "Dot-by-Letter", "Full Size", "Standard", ""],
+  ["Dot", "Cozy Cottage", "Dot-by-Letter", "Full Size", "Standard", ""],
+  ["Dot", "Day at the Beach", "Dot-by-Letter", "Full Size", "Standard", ""],
+  ["Dot", "Deck the Halls", "Dot-by-Letter", "Mini", "Metallic", "Seasonal"],
+  ["Dot", "Enchanted Forest", "Pogo-Dot", "Full Size", "Color-Changing", ""],
+  ["Dot", "Enchanted Magic", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Dot", "Everyday Inspiration", "Dot-by-Letter", "Full Size", "Standard", ""],
+  ["Dot", "Frosted Village", "Dot-by-Letter", "Mini", "Standard", "Seasonal"],
+  ["Dot", "Furry Friends", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Dot", "Groovy Vibes", "Pogo-Dot", "Full Size", "Color-Changing", ""],
+  ["Dot", "Holiday Helpers", "Dot-by-Letter", "Full Size", "Standard", ""],
+  ["Dot", "Hometown Charm", "Dot-by-Letter", "Mini Express", "Standard", ""],
+  ["Dot", "In Full Bloom", "Dot-by-Letter", "Mini Express", "Standard", ""],
+  ["Dot", "Into the Deep", "Dot-by-Letter", "Full Size", "Metallic", ""],
+  ["Dot", "Into the Galaxy", "Dot-by-Letter", "Full Size", "Metallic", ""],
+  ["Dot", "Into the Wild", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Dot", "Landscapes", "Dot-by-Letter", "Full Size", "Standard", "Seasonal"],
+  ["Dot", "Lovestruck", "Dot-by-Letter", "Full Size", "Standard", ""],
+  ["Dot", "Majestic Earth", "Dot-by-Letter", "Full Size", "Metallic", ""],
+  ["Dot", "Mediterranean", "Stamp-by-Shape", "Full Size", "Standard", ""],
+  ["Dot", "Merry Moments", "Dot-by-Letter", "Mini Express", "Standard", "Seasonal"],
+  ["Dot", "Mindful Mandalas", "Dot-by-Letter", "Jumbo", "Standard", "Premium"],
+  ["Dot", "Moonlit Garden", "Dot-by-Letter", "Full Size", "Metallic", ""],
+  ["Dot", "Museum Masterpieces", "Dot-by-Letter", "Jumbo", "Standard", "Premium"],
+  ["Dot", "Natural Flow", "Dot-Pop", "Full Size", "Standard", ""],
+  ["Dot", "Nature", "Pogo-Dot", "Full Size", "Color-Changing", ""],
+  ["Dot", "Nature Walk", "Dot-by-Letter", "Mini Express", "Standard", ""],
+  ["Dot", "Nature's Wonders", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Dot", "Paws & Purrs", "Dot-by-Letter", "Mini Express", "Standard", ""],
+  ["Dot", "Plant Paradise", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Dot", "Pocket Positivity", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Dot", "Postcard Places", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Dot", "Pretty Petals", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Dot", "Pumpkins & Pastures", "Dot-by-Letter", "Full Size", "Standard", "Seasonal"],
+  ["Dot", "Secret Garden", "Stamp-by-Shape", "Full Size", "Standard", ""],
+  ["Dot", "Small Town Serenity", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Dot", "Snow Day", "Dot-by-Letter", "Mini Express", "Standard", "Seasonal"],
+  ["Dot", "Snowed In", "Dot-by-Letter", "Full Size", "Standard", "Seasonal"],
+  ["Dot", "Snowflake Serenity", "Dot-by-Letter", "Mini", "Standard", "Seasonal"],
+  ["Dot", "Sparkle & Shine", "Dot-by-Letter", "Full Size", "Metallic", ""],
+  ["Dot", "Spooky Season", "Dot-by-Letter", "Full Size", "Standard", "Seasonal"],
+  ["Dot", "Strolling Through Fall", "Dot-by-Letter", "Full Size", "Standard", "Seasonal"],
+  ["Dot", "Sunny Days", "Dot-by-Letter", "Full Size", "Standard", ""],
+  ["Dot", "Sweater Weather", "Dot-by-Letter", "Full Size", "Standard", ""],
+  ["Dot", "Sweetened with Love", "Dot-by-Letter", "Full Size", "Standard", "Seasonal"],
+  ["Dot", "The Great Outdoors", "Dot-by-Letter", "Jumbo", "Standard", "Premium"],
+  ["Dot", "The North Pole", "Dot-by-Letter", "Full Size", "Standard", "Seasonal"],
+  ["Dot", "Wags & Whiskers", "Dot-by-Letter", "Full Size", "Standard", ""],
+  ["Dot", "Winter's Glow", "Dot-by-Letter", "Full Size", "Metallic", "Seasonal"],
+  ["Dot", "Winter Wonderland", "Dot-by-Letter", "Full Size", "Standard", "Seasonal"],
+
+  // COLOR
+  ["Color", "Animals", "Color-to-Reveal", "Full Size", "Standard", ""],
+  ["Color", "Citrus Coastline", "Color-to-Reveal", "Full Size", "Scented", ""],
+  ["Color", "Fall is in the Air", "Color-to-Reveal", "Full Size", "Scented", "Seasonal"],
+  ["Color", "Foliage & Flowers", "Illuminate & Create (UV Art)", "Full Size", "Standard", ""],
+  ["Color", "Foodie Fun", "Color-to-Reveal", "Full Size", "Standard", ""],
+  ["Color", "Fragrant Blooms", "Color-to-Reveal", "Full Size", "Scented", ""],
+  ["Color", "Frightful Fun", "Illuminate & Create (UV Art)", "Full Size", "Standard", "Seasonal"],
+  ["Color", "Home for the Holidays", "Color-to-Reveal", "Full Size", "Scented", "Seasonal"],
+  ["Color", "Snowy Village", "Color-to-Reveal", "Full Size", "Scented", "Seasonal"],
+  ["Color", "Wildlife", "Illuminate & Create (UV Art)", "Full Size", "Standard", ""],
+  ["Color", "Winter Cheer", "Illuminate & Create (UV Art)", "Full Size", "Standard", "Seasonal"],
+
+  // STITCH
+  ["Stitch", "Bloom by Bloom", "Cross-Stitch-by-Number", "Mini Express", "Standard", ""],
+  ["Stitch", "Farmstand Favorites", "Stitch-by-Needlepoint", "Full Size", "Standard", ""],
+  ["Stitch", "Flutter & Flight", "Stitch-by-Line", "Full Size", "Standard", ""],
+  ["Stitch", "Garden Friends", "Cross-Stitch-by-Number", "Mini Express", "Standard", ""],
+  ["Stitch", "Heart & Home", "Cross-Stitch-by-Number", "Mini Express", "Standard", ""],
+  ["Stitch", "Home Sweet Home", "Stitch-by-Line", "Full Size", "Standard", ""],
+  ["Stitch", "Homegrown Garden", "Cross-Stitch-by-Number", "Full Size", "Standard", ""],
+  ["Stitch", "Sincerely Yours", "Cross-Stitch-by-Number", "Full Size", "Standard", ""],
+  ["Stitch", "Songbird Symphony", "Cross-Stitch-by-Number", "Mini", "Standard", ""],
+  ["Stitch", "Spring Splendor", "Cross-Stitch-by-Number", "Mini", "Standard", ""],
+  ["Stitch", "The Bloom Collection", "Cross-Stitch-by-Number", "Mini", "Standard", ""],
+  ["Stitch", "The Cozy Life", "Cross-Stitch-by-Number", "Mini Express", "Standard", ""],
+  ["Stitch", "Tranquil Waters", "Cross-Stitch-by-Number", "Full Size", "Standard", ""],
+
+  // BONUS PAGES
+  ["Bonus Pages", "Back to School", "Dot-by-Letter", "Full Size", "Any", "Exclusive"],
+  ["Bonus Pages", "Black Friday", "Dot-by-Letter", "Full Size", "Any", "Exclusive"],
+  ["Bonus Pages", "Botanicals", "Dot-by-Letter", "Full Size", "Standard", ""],
+  ["Bonus Pages", "Brunch in Bloom", "Trace-by-Line", "Full Size", "Standard", ""],
+  ["Bonus Pages", "Café Comforts", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Bonus Pages", "Coastal Calm", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Bonus Pages", "Cottage Garden", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Bonus Pages", "Deck the Halls", "Dot-by-Letter", "Mini", "Metallic", "Seasonal"],
+  ["Bonus Pages", "Enchanted Magic", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Bonus Pages", "Fall Harvest", "Trace-by-Line", "Full Size", "Standard", "Seasonal"],
+  ["Bonus Pages", "Father’s Day", "Dot-by-Letter", "Full Size", "Any", "Exclusive"],
+  ["Bonus Pages", "First Day of Fall", "Dot-by-Letter", "Full Size", "Any", "Exclusive"],
+  ["Bonus Pages", "Frosted Village", "Dot-by-Letter", "Mini", "Standard", "Seasonal"],
+  ["Bonus Pages", "Furry Friends", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Bonus Pages", "Gingerbread Delight", "Trace-by-Line", "Full Size", "Standard", "Seasonal"],
+  ["Bonus Pages", "Holiday Gift Tags", "Dot-by-Letter", "Mini Express", "Any", "Exclusive"],
+  ["Bonus Pages", "Holiday Helpers", "Dot-by-Letter", "Full Size", "Standard", ""],
+  ["Bonus Pages", "Into the Deep", "Dot-by-Letter", "Full Size", "Metallic", ""],
+  ["Bonus Pages", "Into the Galaxy", "Dot-by-Letter", "Full Size", "Metallic", ""],
+  ["Bonus Pages", "Into the Wild", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Bonus Pages", "Landscapes", "Dot-by-Letter", "Full Size", "Standard", "Seasonal"],
+  ["Bonus Pages", "Majestic Earth", "Dot-by-Letter", "Full Size", "Metallic", ""],
+  ["Bonus Pages", "Moonlit Garden", "Dot-by-Letter", "Full Size", "Metallic", ""],
+  ["Bonus Pages", "Nature's Wonders", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Bonus Pages", "Plant Paradise", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Bonus Pages", "Pocket Positivity", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Bonus Pages", "Postcard Places", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Bonus Pages", "Pretty Petals", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Bonus Pages", "Small Town Serenity", "Dot-by-Letter", "Mini", "Standard", ""],
+  ["Bonus Pages", "Snowed In", "Dot-by-Letter", "Full Size", "Standard", "Seasonal"],
+  ["Bonus Pages", "Snowflake Serenity", "Dot-by-Letter", "Mini", "Standard", "Seasonal"],
+  ["Bonus Pages", "Stitch-by-Line Sample", "Stitch-by-Line", "Full Size", "Any", "Exclusive"],
+  ["Bonus Pages", "Stitch-by-Line Test Stitches", "Stitch-by-Line", "Full Size", "Any", "Exclusive"],
+  ["Bonus Pages", "Style Your Space", "Trace-to-Doodle", "Full Size", "Standard", ""],
+  ["Bonus Pages", "Summer Vacation", "Dot-by-Letter", "Full Size", "Any", "Exclusive"],
+  ["Bonus Pages", "The North Pole", "Dot-by-Letter", "Full Size", "Standard", "Seasonal"],
+  ["Bonus Pages", "Tropical Paradise", "Trace-by-Line", "Full Size", "Standard", ""],
+  ["Bonus Pages", "Winter Wonderland", "Dot-by-Letter", "Full Size", "Standard", "Seasonal"],
+  ["Bonus Pages", "Winter's Glow", "Dot-by-Letter", "Full Size", "Metallic", "Seasonal"],
+  ["Bonus Pages", "Woodland Whimsy", "Trace-by-Line", "Full Size", "Standard", ""]
+];
+
 const makeId = (category, name) => `${category}::${name.toLocaleLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
-const seedItems = categories.flatMap(category => catalog[category].split("|").map(name => ({
+
+const defaultSeedItems = rawCatalogData.map(([category, name, style, format, ink_type, edition]) => ({
   item_id: makeId(category, name),
   name,
   category,
-  style: "",
-  format: category === "Bonus Pages" ? "Digital" : "",
-  ink_type: "",
-  edition: "",
+  style,
+  format,
+  ink_type,
+  edition,
   completed: false,
   is_custom: false
-})));
+}));
+
+let imageMap = new Map();
+
+function parseCsvLine(line) {
+  const result = [];
+  let current = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"' && line[i + 1] === '"') {
+      current += '"';
+      i++;
+    } else if (ch === '"') {
+      inQuotes = !inQuotes;
+    } else if (ch === "," && !inQuotes) {
+      result.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
+async function fetchMasterCatalog() {
+  const combinedMap = new Map(defaultSeedItems.map(item => [item.item_id, item]));
+  if (!SHEET_CSV_URL || SHEET_CSV_URL.includes("PASTE_YOUR_GOOGLE_SHEET")) {
+    return [...combinedMap.values()];
+  }
+  try {
+    const response = await fetch(SHEET_CSV_URL, { cache: "no-store" });
+    if (!response.ok) return [...combinedMap.values()];
+    const text = await response.text();
+    const lines = text.split(/\r?\n/).filter(line => line.trim() !== "");
+    for (let i = 1; i < lines.length; i++) {
+      const [rawCat, rawName, rawType, rawSize, rawInk, rawEdition, rawImg] = parseCsvLine(lines[i]);
+      const matchedCat = categories.find(c => c.toLowerCase() === (rawCat || "").toLowerCase());
+      if (!matchedCat || !rawName) continue;
+      const id = makeId(matchedCat, rawName);
+      if (rawImg) imageMap.set(id, rawImg);
+
+      const existing = combinedMap.get(id);
+      combinedMap.set(id, {
+        item_id: id,
+        name: rawName,
+        category: matchedCat,
+        style: rawType || existing?.style || "",
+        format: rawSize || existing?.format || "",
+        ink_type: rawInk || existing?.ink_type || "",
+        edition: rawEdition || existing?.edition || "",
+        completed: false,
+        is_custom: false
+      });
+    }
+  } catch (err) {
+    console.warn("Using built-in catalog fallback:", err);
+  }
+  return [...combinedMap.values()];
+}
+
 const config = window.CHECKLIST_CONFIG || {};
 const configured = config.supabaseUrl && config.supabaseAnonKey &&
   !config.supabaseUrl.includes("YOUR_PROJECT_ID") && !config.supabaseAnonKey.includes("YOUR_SUPABASE");
@@ -56,20 +268,38 @@ async function loadChecklist() {
   busy = true;
   setSaveStatus("Loading your checklist…");
   try {
+    const masterItems = await fetchMasterCatalog();
+    const masterById = new Map(masterItems.map(m => [m.item_id, m]));
     const { data, error } = await client.from("checklist_items").select("*").order("name");
     if (error) throw error;
-    if (data.length === 0) {
+
+    const existingIds = new Set(data.map(row => row.item_id));
+    const missingItems = masterItems.filter(item => !existingIds.has(item.item_id));
+
+    if (missingItems.length > 0) {
       const { error: seedError } = await client.from("checklist_items").upsert(
-        seedItems.map(item => ({ ...item, user_id: user.id })),
+        missingItems.map(item => ({ ...item, user_id: user.id })),
         { onConflict: "user_id,item_id", ignoreDuplicates: true }
       );
       if (seedError) throw seedError;
-      const { data: seeded, error: readError } = await client.from("checklist_items").select("*").order("name");
+      const { data: refreshed, error: readError } = await client.from("checklist_items").select("*").order("name");
       if (readError) throw readError;
-      records = seeded;
+      records = refreshed;
     } else {
       records = data;
     }
+
+    records = records.map(r => {
+      const master = masterById.get(r.item_id);
+      return master ? {
+        ...r,
+        style: r.style || master.style,
+        format: r.format || master.format,
+        ink_type: r.ink_type || master.ink_type,
+        edition: r.edition || master.edition
+      } : r;
+    });
+
     setSaveStatus("Your checklist syncs automatically.");
     render();
   } catch (error) {
@@ -117,11 +347,18 @@ function render() {
   $("progress-fill").style.width = `${percent}%`;
   $(".progress-track").setAttribute("aria-valuenow", String(percent));
   const query = $("search").value.trim().toLocaleLowerCase();
-  const visible = group.filter(record => record.name.toLocaleLowerCase().includes(query));
+  const visible = group.filter(record =>
+    record.name.toLocaleLowerCase().includes(query) ||
+    (record.style || "").toLocaleLowerCase().includes(query) ||
+    (record.format || "").toLocaleLowerCase().includes(query) ||
+    (record.ink_type || "").toLocaleLowerCase().includes(query) ||
+    (record.edition || "").toLocaleLowerCase().includes(query)
+  );
   $("shown-count").textContent = `Showing ${visible.length} of ${group.length}`;
   $("empty-state").hidden = visible.length > 0;
   const list = $("items");
   list.replaceChildren();
+
   for (const record of visible) {
     const row = document.createElement("li");
     row.className = `item${record.completed ? " is-done" : ""}`;
@@ -134,11 +371,46 @@ function render() {
     check.className = "check";
     check.setAttribute("aria-hidden", "true");
     check.textContent = "✓";
+
+    const coverUrl = imageMap.get(record.item_id);
+    if (coverUrl) {
+      const thumb = document.createElement("img");
+      thumb.src = coverUrl;
+      thumb.alt = `${record.name} cover`;
+      thumb.className = "item-cover";
+      thumb.loading = "lazy";
+      thumb.onerror = () => thumb.remove();
+      label.append(checkbox, check, thumb);
+    } else {
+      label.append(checkbox, check);
+    }
+
+    const info = document.createElement("div");
+    info.className = "item-info";
+
     const text = document.createElement("span");
     text.className = "item-name";
     text.textContent = record.name;
-    label.append(checkbox, check, text);
+    info.appendChild(text);
+
+    const badges = [record.style, record.format, record.ink_type, record.edition]
+      .filter(val => val && val !== "Standard" && val !== "Any");
+
+    if (badges.length > 0) {
+      const metaRow = document.createElement("div");
+      metaRow.className = "item-badges";
+      for (const badgeText of badges) {
+        const badge = document.createElement("span");
+        badge.className = "meta-badge";
+        badge.textContent = badgeText;
+        metaRow.appendChild(badge);
+      }
+      info.appendChild(metaRow);
+    }
+
+    label.appendChild(info);
     row.append(label);
+
     if (record.is_custom) {
       const remove = document.createElement("button");
       remove.type = "button";
