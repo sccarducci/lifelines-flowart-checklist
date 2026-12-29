@@ -345,7 +345,8 @@ function render() {
   $("category-tagline").textContent = taglines[currentCategory];
   $("progress-copy").textContent = `${done} of ${group.length} done · ${percent}%`;
   $("progress-fill").style.width = `${percent}%`;
-  $(".progress-track").setAttribute("aria-valuenow", String(percent));
+  const track = document.querySelector(".progress-track");
+if (track) track.setAttribute("aria-valuenow", String(percent));
   const query = $("search").value.trim().toLocaleLowerCase();
   const visible = group.filter(record =>
     record.name.toLocaleLowerCase().includes(query) ||
