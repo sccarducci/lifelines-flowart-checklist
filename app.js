@@ -1,8 +1,8 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh";
 
-// PASTE YOUR PUBLISHED GOOGLE SHEET CSV LINK (ENDING IN /pub?output=csv) BELOW:
-const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHxyXDUFLk4LfzmVZv2XL50y-3LRvwlStcftwgckOQfgzerw4zvANySPHt3FmczNyNdTxALIMr6x5q/pub?output=csv";
+const SHEET_CSV_URL = "https://google.com";
 
+const categories = ["Trace", "Dot", "Color", "Stitch", "Bonus Pages"];
 const colors = { Trace: "#227a3b", Dot: "#2674b8", Color: "#7430a6", Stitch: "#bf662a", "Bonus Pages": "#d94f8a" };
 const tints = { Trace: "#eaf6ed", Dot: "#eaf2fa", Color: "#f2eaf8", Stitch: "#f8efe8", "Bonus Pages": "#faebf2" };
 const icons = {
@@ -12,9 +12,9 @@ const icons = {
   Stitch: `<svg width="28" height="28" viewBox="0 0 28 28" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l5 5M11 6l-5 5M17 6l5 5M22 6l-5 5M6 17l5 5M11 17l-5 5M17 17l5 5M22 17l-5 5"/></svg>`,
   "Bonus Pages": `<svg width="28" height="28" viewBox="0 0 28 28" fill="currentColor"><rect x="6" y="5" width="16" height="19" rx="2.5"/><path d="M10 3v4M14 3v4M18 3v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10 12h8M10 16h8M10 20h5" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/></svg>`
 };
+const taglines = { Trace: "to unwind", Dot: "to discover", Color: "to calm", Stitch: "to soothe", "Bonus Pages": "downloadable" };
 
 const rawCatalogData = [
-  // TRACE
   ["Trace", "A Little Me Time", "Trace-by-Line", "Full Size", "Standard", ""],
   ["Trace", "Beautiful Horizons", "Trace-by-Line", "Full Size", "Standard", ""],
   ["Trace", "Brunch in Bloom", "Trace-by-Line", "Full Size", "Standard", ""],
@@ -33,7 +33,6 @@ const rawCatalogData = [
   ["Trace", "Wild Style", "Trace-to-Doodle", "Full Size", "Standard", ""],
   ["Trace", "Woodland Whimsy", "Trace-by-Line", "Full Size", "Standard", ""],
 
-  // DOT
   ["Dot", "Americana", "Dot-by-Letter", "Full Size", "Standard", "Limited Edition"],
   ["Dot", "Birdsong in Bloom", "Dot-by-Letter", "Full Size", "Metallic", ""],
   ["Dot", "Botanicals", "Dot-by-Letter", "Full Size", "Standard", ""],
@@ -94,7 +93,6 @@ const rawCatalogData = [
   ["Dot", "Winter's Glow", "Dot-by-Letter", "Full Size", "Metallic", "Seasonal"],
   ["Dot", "Winter Wonderland", "Dot-by-Letter", "Full Size", "Standard", "Seasonal"],
 
-  // COLOR
   ["Color", "Animals", "Color-to-Reveal", "Full Size", "Standard", ""],
   ["Color", "Citrus Coastline", "Color-to-Reveal", "Full Size", "Scented", ""],
   ["Color", "Fall is in the Air", "Color-to-Reveal", "Full Size", "Scented", "Seasonal"],
@@ -107,7 +105,6 @@ const rawCatalogData = [
   ["Color", "Wildlife", "Illuminate & Create (UV Art)", "Full Size", "Standard", ""],
   ["Color", "Winter Cheer", "Illuminate & Create (UV Art)", "Full Size", "Standard", "Seasonal"],
 
-  // STITCH
   ["Stitch", "Bloom by Bloom", "Cross-Stitch-by-Number", "Mini Express", "Standard", ""],
   ["Stitch", "Farmstand Favorites", "Stitch-by-Needlepoint", "Full Size", "Standard", ""],
   ["Stitch", "Flutter & Flight", "Stitch-by-Line", "Full Size", "Standard", ""],
@@ -122,7 +119,6 @@ const rawCatalogData = [
   ["Stitch", "The Cozy Life", "Cross-Stitch-by-Number", "Mini Express", "Standard", ""],
   ["Stitch", "Tranquil Waters", "Cross-Stitch-by-Number", "Full Size", "Standard", ""],
 
-  // BONUS PAGES
   ["Bonus Pages", "Back to School", "Dot-by-Letter", "Full Size", "Any", "Exclusive"],
   ["Bonus Pages", "Black Friday", "Dot-by-Letter", "Full Size", "Any", "Exclusive"],
   ["Bonus Pages", "Botanicals", "Dot-by-Letter", "Full Size", "Standard", ""],
@@ -205,7 +201,7 @@ function parseCsvLine(line) {
 
 async function fetchMasterCatalog() {
   const combinedMap = new Map(defaultSeedItems.map(item => [item.item_id, item]));
-  if (!SHEET_CSV_URL || SHEET_CSV_URL.includes("PASTE_YOUR_PUB_OUTPUT")) {
+  if (!SHEET_CSV_URL || SHEET_CSV_URL.includes("PASTE_YOUR")) {
     return [...combinedMap.values()];
   }
   try {
@@ -248,7 +244,7 @@ const $ = id => document.getElementById(id);
 let user = null;
 let records = [];
 let currentCategory = "Trace";
-let activeFilters = { style: "All", format: "All", ink: "All" };
+let activeFilters = { style: "All", format: "All", ink: "All", edition: "All" };
 let busy = false;
 
 function message(text, isError = false) {
@@ -327,11 +323,12 @@ function renderTabs() {
     button.type = "button";
     button.className = "tab";
     button.style.setProperty("--tab-color", colors[category]);
+    button.style.setProperty("--tab-tint", tints[category]);
     button.setAttribute("aria-selected", String(category === currentCategory));
 
     const icon = document.createElement("div");
     icon.className = "tab-icon";
-    icon.textContent = icons[category];
+    icon.innerHTML = icons[category];
 
     const textWrap = document.createElement("div");
     textWrap.className = "tab-text";
@@ -344,7 +341,7 @@ function renderTabs() {
     button.append(icon, textWrap);
     button.addEventListener("click", () => {
       currentCategory = category;
-      activeFilters = { style: "All", format: "All", ink: "All" };
+      activeFilters = { style: "All", format: "All", ink: "All", edition: "All" };
       $("search").value = "";
       render();
     });
@@ -356,21 +353,17 @@ function renderFilterGroups(group) {
   const panel = $("filter-panel");
   panel.replaceChildren();
 
+  const allSizes = ["Full Size", "Mini", "Mini Express", "Jumbo"];
   const definitions = [
     { key: "style", label: "Style", field: "style" },
-    { key: "format", label: "Size", field: "format" },
-    { key: "ink", label: "Ink & Edition", getValues: r => [r.ink_type, r.edition].filter(v => v && v !== "Standard" && v !== "Any") }
+    { key: "format", label: currentCategory === "Bonus Pages" ? "Format" : "Size", field: "format", fixedOptions: allSizes },
+    { key: "ink", label: "Ink Type", field: "ink_type" },
+    { key: "edition", label: "Edition", field: "edition" }
   ];
 
   for (const def of definitions) {
-    const values = new Set();
-    group.forEach(r => {
-      if (def.getValues) {
-        def.getValues(r).forEach(v => values.add(v));
-      } else if (r[def.field]) {
-        values.add(r[def.field]);
-      }
-    });
+    const values = new Set(def.fixedOptions || []);
+    group.forEach(r => { if (r[def.field]) values.add(r[def.field]); });
     if (values.size === 0) continue;
 
     const groupDiv = document.createElement("div");
@@ -385,13 +378,10 @@ function renderFilterGroups(group) {
     pillRow.className = "pill-row";
 
     for (const val of ["All", ...values]) {
-      const count = val === "All" ? group.length : group.filter(r =>
-        def.getValues ? def.getValues(r).includes(val) : r[def.field] === val
-      ).length;
-
+      const count = val === "All" ? group.length : group.filter(r => r[def.field] === val).length;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `filter-pill${activeFilters[def.key] === val ? " is-active" : ""}`;
+      btn.className = `filter-pill${activeFilters[def.key] === val ? " is-active" : ""}${count === 0 ? " is-zero" : ""}`;
       btn.textContent = `${val} ${count}`;
       btn.addEventListener("click", () => {
         activeFilters[def.key] = val;
@@ -407,7 +397,7 @@ function renderFilterGroups(group) {
 
 function render() {
   if (!user) return;
-  document.documentElement.style.setProperty("--active-cat", colors[currentCategory]);
+  document.body.dataset.category = currentCategory;
   renderTabs();
 
   const group = records.filter(record => record.category === currentCategory);
@@ -417,7 +407,7 @@ function render() {
   const percent = group.length ? Math.round(done / group.length * 100) : 0;
   $("category-title").textContent = currentCategory;
   $("category-tagline").textContent = taglines[currentCategory];
-  $("progress-copy").textContent = `${done} of ${group.length} done · ${percent}%`;
+  $("progress-copy").textContent = `${done} of ${group.length} done`;
   $("progress-fill").style.width = `${percent}%`;
   const track = document.querySelector(".progress-track");
   if (track) track.setAttribute("aria-valuenow", String(percent));
@@ -426,7 +416,8 @@ function render() {
   const visible = group.filter(record => {
     if (activeFilters.style !== "All" && record.style !== activeFilters.style) return false;
     if (activeFilters.format !== "All" && record.format !== activeFilters.format) return false;
-    if (activeFilters.ink !== "All" && record.ink_type !== activeFilters.ink && record.edition !== activeFilters.ink) return false;
+    if (activeFilters.ink !== "All" && record.ink_type !== activeFilters.ink) return false;
+    if (activeFilters.edition !== "All" && record.edition !== activeFilters.edition) return false;
     if (!query) return true;
     return record.name.toLocaleLowerCase().includes(query);
   });
