@@ -1,10 +1,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-// YOUR PUBLISHED GOOGLE SHEET CSV LINK:
+// PASTE YOUR PUBLISHED GOOGLE SHEET CSV LINK (ENDING IN /pub?output=csv) BELOW:
 const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHxyXDUFLk4LfzmVZv2XL50y-3LRvwlStcftwgckOQfgzerw4zvANySPHt3FmczNyNdTxALIMr6x5q/pub?output=csv";
 
 const categories = ["Trace", "Dot", "Color", "Stitch", "Bonus Pages"];
-const colors = { Trace: "#2a8a3c", Dot: "#1b6bb5", Color: "#6b2fa0", Stitch: "#b0642c", "Bonus Pages": "#d0568a" };
+const colors = { Trace: "#1e7e46", Dot: "#1d6fa5", Color: "#6f3596", Stitch: "#c26528", "Bonus Pages": "#c93b76" };
+const icons = { Trace: "🌀", Dot: "💠", Color: "🎨", Stitch: "✖️", "Bonus Pages": "📄" };
 const taglines = { Trace: "to unwind", Dot: "to discover", Color: "to calm", Stitch: "to soothe", "Bonus Pages": "downloadable" };
 
 const rawCatalogData = [
@@ -199,7 +200,7 @@ function parseCsvLine(line) {
 
 async function fetchMasterCatalog() {
   const combinedMap = new Map(defaultSeedItems.map(item => [item.item_id, item]));
-  if (!SHEET_CSV_URL || SHEET_CSV_URL.includes("PASTE_YOUR_GOOGLE_SHEET")) {
+  if (!SHEET_CSV_URL || SHEET_CSV_URL.includes("PASTE_YOUR_PUB_OUTPUT")) {
     return [...combinedMap.values()];
   }
   try {
@@ -242,38 +243,8 @@ const $ = id => document.getElementById(id);
 let user = null;
 let records = [];
 let currentCategory = "Trace";
-let activeTagFilter = "All";
+let activeFilters = { style: "All", format: "All", ink: "All" };
 let busy = false;
-
-// Automatically injects the "Continue without email" button and Filter Bar without editing index.html
-function injectDynamicControls() {
-  const loginForm = $("login-form");
-  if (loginForm && !$("guest-login-btn")) {
-    const guestBtn = document.createElement("button");
-    guestBtn.type = "button";
-    guestBtn.id = "guest-login-btn";
-    guestBtn.className = "guest-btn";
-    guestBtn.textContent = "Continue without email (Instant Access)";
-    guestBtn.addEventListener("click", async () => {
-      if (!client) return;
-      message("Opening your checklist…");
-      const { error } = await client.auth.signInAnonymously();
-      if (error) {
-        message(`Couldn't start instant session: ${error.message}`, true);
-      }
-    });
-    loginForm.insertAdjacentElement("afterend", guestBtn);
-  }
-
-  const searchInput = $("search");
-  if (searchInput && !$("filter-bar")) {
-    const filterBar = document.createElement("div");
-    filterBar.id = "filter-bar";
-    filterBar.className = "filter-bar";
-    const parentBox = searchInput.closest(".toolbar, .controls, label") || searchInput.parentElement;
-    parentBox.insertAdjacentElement("afterend", filterBar);
-  }
-}
 
 function message(text, isError = false) {
   $("auth-message").textContent = text;
@@ -352,14 +323,23 @@ function renderTabs() {
     button.className = "tab";
     button.style.setProperty("--tab-color", colors[category]);
     button.setAttribute("aria-selected", String(category === currentCategory));
+
+    const icon = document.createElement("div");
+    icon.className = "tab-icon";
+    icon.textContent = icons[category];
+
+    const textWrap = document.createElement("div");
+    textWrap.className = "tab-text";
     const title = document.createElement("strong");
     title.textContent = category;
     const count = document.createElement("span");
     count.textContent = `${done} of ${group.length} done`;
-    button.append(title, count);
+    textWrap.append(title, count);
+
+    button.append(icon, textWrap);
     button.addEventListener("click", () => {
       currentCategory = category;
-      activeTagFilter = "All";
+      activeFilters = { style: "All", format: "All", ink: "All" };
       $("search").value = "";
       render();
     });
@@ -367,42 +347,66 @@ function renderTabs() {
   }
 }
 
-function getRecordTags(record) {
-  return [record.style, record.format, record.ink_type, record.edition]
-    .filter(val => val && val !== "Standard" && val !== "Any");
-}
+function renderFilterGroups(group) {
+  const panel = $("filter-panel");
+  panel.replaceChildren();
 
-function renderFilterPills(group) {
-  const filterBar = $("filter-bar");
-  if (!filterBar) return;
-  filterBar.replaceChildren();
+  const definitions = [
+    { key: "style", label: "Style", field: "style" },
+    { key: "format", label: "Size", field: "format" },
+    { key: "ink", label: "Ink & Edition", getValues: r => [r.ink_type, r.edition].filter(v => v && v !== "Standard" && v !== "Any") }
+  ];
 
-  const tagSet = new Set();
-  group.forEach(record => getRecordTags(record).forEach(t => tagSet.add(t)));
-  const pills = ["All", ...tagSet];
-
-  for (const tag of pills) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `filter-pill${activeTagFilter === tag ? " is-active" : ""}`;
-    btn.style.setProperty("--tab-color", colors[currentCategory]);
-    btn.textContent = tag;
-    btn.addEventListener("click", () => {
-      activeTagFilter = tag;
-      render();
+  for (const def of definitions) {
+    const values = new Set();
+    group.forEach(r => {
+      if (def.getValues) {
+        def.getValues(r).forEach(v => values.add(v));
+      } else if (r[def.field]) {
+        values.add(r[def.field]);
+      }
     });
-    filterBar.appendChild(btn);
+    if (values.size === 0) continue;
+
+    const groupDiv = document.createElement("div");
+    groupDiv.className = "filter-group";
+
+    const lbl = document.createElement("div");
+    lbl.className = "filter-group-label";
+    lbl.textContent = def.label;
+    groupDiv.appendChild(lbl);
+
+    const pillRow = document.createElement("div");
+    pillRow.className = "pill-row";
+
+    for (const val of ["All", ...values]) {
+      const count = val === "All" ? group.length : group.filter(r =>
+        def.getValues ? def.getValues(r).includes(val) : r[def.field] === val
+      ).length;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `filter-pill${activeFilters[def.key] === val ? " is-active" : ""}`;
+      btn.textContent = `${val} ${count}`;
+      btn.addEventListener("click", () => {
+        activeFilters[def.key] = val;
+        render();
+      });
+      pillRow.appendChild(btn);
+    }
+
+    groupDiv.appendChild(pillRow);
+    panel.appendChild(groupDiv);
   }
 }
 
 function render() {
   if (!user) return;
-  document.body.dataset.category = currentCategory;
-  document.body.style.setProperty("--active-cat-color", colors[currentCategory]);
+  document.documentElement.style.setProperty("--active-cat", colors[currentCategory]);
   renderTabs();
 
   const group = records.filter(record => record.category === currentCategory);
-  renderFilterPills(group);
+  renderFilterGroups(group);
 
   const done = group.filter(record => record.completed).length;
   const percent = group.length ? Math.round(done / group.length * 100) : 0;
@@ -415,11 +419,11 @@ function render() {
 
   const query = $("search").value.trim().toLocaleLowerCase();
   const visible = group.filter(record => {
-    const tags = getRecordTags(record);
-    if (activeTagFilter !== "All" && !tags.includes(activeTagFilter)) return false;
+    if (activeFilters.style !== "All" && record.style !== activeFilters.style) return false;
+    if (activeFilters.format !== "All" && record.format !== activeFilters.format) return false;
+    if (activeFilters.ink !== "All" && record.ink_type !== activeFilters.ink && record.edition !== activeFilters.ink) return false;
     if (!query) return true;
-    return record.name.toLocaleLowerCase().includes(query) ||
-      tags.some(t => t.toLocaleLowerCase().includes(query));
+    return record.name.toLocaleLowerCase().includes(query);
   });
 
   $("shown-count").textContent = `Showing ${visible.length} of ${group.length}`;
@@ -434,11 +438,9 @@ function render() {
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     checkbox.checked = record.completed;
-    checkbox.setAttribute("aria-label", `${record.completed ? "Mark incomplete" : "Mark complete"}: ${record.name}`);
-    const check = document.createElement("span");
-    check.className = "check";
-    check.setAttribute("aria-hidden", "true");
-    check.textContent = "✓";
+
+    const coverBox = document.createElement("div");
+    coverBox.className = "cover-box";
 
     const coverUrl = imageMap.get(record.item_id);
     if (coverUrl) {
@@ -447,11 +449,25 @@ function render() {
       thumb.alt = `${record.name} cover`;
       thumb.className = "item-cover";
       thumb.loading = "lazy";
-      thumb.onerror = () => thumb.remove();
-      label.append(checkbox, check, thumb);
+      thumb.onerror = () => {
+        thumb.remove();
+        const fallback = document.createElement("div");
+        fallback.className = "cover-placeholder";
+        fallback.textContent = record.name;
+        coverBox.prepend(fallback);
+      };
+      coverBox.appendChild(thumb);
     } else {
-      label.append(checkbox, check);
+      const fallback = document.createElement("div");
+      fallback.className = "cover-placeholder";
+      fallback.textContent = record.name;
+      coverBox.appendChild(fallback);
     }
+
+    const check = document.createElement("span");
+    check.className = "check";
+    check.textContent = "✓";
+    coverBox.appendChild(check);
 
     const info = document.createElement("div");
     info.className = "item-info";
@@ -461,7 +477,9 @@ function render() {
     text.textContent = record.name;
     info.appendChild(text);
 
-    const badges = getRecordTags(record);
+    const badges = [record.style, record.format, record.ink_type, record.edition]
+      .filter(val => val && val !== "Standard" && val !== "Any");
+
     if (badges.length > 0) {
       const metaRow = document.createElement("div");
       metaRow.className = "item-badges";
@@ -474,7 +492,7 @@ function render() {
       info.appendChild(metaRow);
     }
 
-    label.appendChild(info);
+    label.append(checkbox, coverBox, info);
     row.append(label);
 
     if (record.is_custom) {
@@ -482,7 +500,6 @@ function render() {
       remove.type = "button";
       remove.className = "delete-item";
       remove.textContent = "×";
-      remove.setAttribute("aria-label", `Delete ${record.name}`);
       remove.addEventListener("click", () => deleteCustom(record));
       row.append(remove);
     }
@@ -522,8 +539,6 @@ async function deleteCustom(record) {
   render();
 }
 
-injectDynamicControls();
-
 if (!configured) {
   $("setup-message").hidden = false;
 } else {
@@ -544,6 +559,15 @@ $("login-form").addEventListener("submit", async event => {
     return;
   }
   message("Check your email for a secure sign-in link. You can close this page while it arrives.");
+});
+
+$("guest-login-btn").addEventListener("click", async () => {
+  if (!client) return;
+  message("Opening your checklist…");
+  const { error } = await client.auth.signInAnonymously();
+  if (error) {
+    message(`Couldn't start instant session: ${error.message}`, true);
+  }
 });
 
 $("sign-out").addEventListener("click", async () => {
