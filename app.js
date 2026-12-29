@@ -1,13 +1,12 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh";
 
-// PASTE YOUR PUBLISHED GOOGLE SHEET CSV LINK INSIDE THE QUOTES BELOW:
-const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHxyXDUFLk4LfzmVZv2XL50y-3LRvwlStcftwgckOQfgzerw4zvANySPHt3FmczNyNdTxALIMr6x5q/pub?output=csv";
+// YOUR PUBLISHED GOOGLE SHEET CSV LINK:
+const SHEET_CSV_URL = "https://google.com";
 
 const categories = ["Trace", "Dot", "Color", "Stitch", "Bonus Pages"];
 const colors = { Trace: "#2a8a3c", Dot: "#1b6bb5", Color: "#6b2fa0", Stitch: "#b0642c", "Bonus Pages": "#d0568a" };
 const taglines = { Trace: "to unwind", Dot: "to discover", Color: "to calm", Stitch: "to soothe", "Bonus Pages": "downloadable" };
 
-// Full master catalog with your exact Type, Size, Ink Type, and Edition metadata
 const rawCatalogData = [
   // TRACE
   ["Trace", "A Little Me Time", "Trace-by-Line", "Full Size", "Standard", ""],
@@ -243,7 +242,38 @@ const $ = id => document.getElementById(id);
 let user = null;
 let records = [];
 let currentCategory = "Trace";
+let activeTagFilter = "All";
 let busy = false;
+
+// Automatically injects the "Continue without email" button and Filter Bar without editing index.html
+function injectDynamicControls() {
+  const loginForm = $("login-form");
+  if (loginForm && !$("guest-login-btn")) {
+    const guestBtn = document.createElement("button");
+    guestBtn.type = "button";
+    guestBtn.id = "guest-login-btn";
+    guestBtn.className = "guest-btn";
+    guestBtn.textContent = "Continue without email (Instant Access)";
+    guestBtn.addEventListener("click", async () => {
+      if (!client) return;
+      message("Opening your checklist…");
+      const { error } = await client.auth.signInAnonymously();
+      if (error) {
+        message(`Couldn't start instant session: ${error.message}`, true);
+      }
+    });
+    loginForm.insertAdjacentElement("afterend", guestBtn);
+  }
+
+  const searchInput = $("search");
+  if (searchInput && !$("filter-bar")) {
+    const filterBar = document.createElement("div");
+    filterBar.id = "filter-bar";
+    filterBar.className = "filter-bar";
+    const parentBox = searchInput.closest(".toolbar, .controls, label") || searchInput.parentElement;
+    parentBox.insertAdjacentElement("afterend", filterBar);
+  }
+}
 
 function message(text, isError = false) {
   $("auth-message").textContent = text;
@@ -260,7 +290,9 @@ function setSignedIn(nextUser) {
   $("signed-out").hidden = !!user;
   $("signed-in").hidden = !user;
   $("checklist").hidden = !user;
-  if (user) $("user-email").textContent = user.email || "your account";
+  if (user) {
+    $("user-email").textContent = user.is_anonymous ? "Guest (saved on this device)" : (user.email || "your account");
+  }
 }
 
 async function loadChecklist() {
@@ -327,6 +359,7 @@ function renderTabs() {
     button.append(title, count);
     button.addEventListener("click", () => {
       currentCategory = category;
+      activeTagFilter = "All";
       $("search").value = "";
       render();
     });
@@ -334,11 +367,43 @@ function renderTabs() {
   }
 }
 
+function getRecordTags(record) {
+  return [record.style, record.format, record.ink_type, record.edition]
+    .filter(val => val && val !== "Standard" && val !== "Any");
+}
+
+function renderFilterPills(group) {
+  const filterBar = $("filter-bar");
+  if (!filterBar) return;
+  filterBar.replaceChildren();
+
+  const tagSet = new Set();
+  group.forEach(record => getRecordTags(record).forEach(t => tagSet.add(t)));
+  const pills = ["All", ...tagSet];
+
+  for (const tag of pills) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `filter-pill${activeTagFilter === tag ? " is-active" : ""}`;
+    btn.style.setProperty("--tab-color", colors[currentCategory]);
+    btn.textContent = tag;
+    btn.addEventListener("click", () => {
+      activeTagFilter = tag;
+      render();
+    });
+    filterBar.appendChild(btn);
+  }
+}
+
 function render() {
   if (!user) return;
   document.body.dataset.category = currentCategory;
+  document.body.style.setProperty("--active-cat-color", colors[currentCategory]);
   renderTabs();
+
   const group = records.filter(record => record.category === currentCategory);
+  renderFilterPills(group);
+
   const done = group.filter(record => record.completed).length;
   const percent = group.length ? Math.round(done / group.length * 100) : 0;
   $("category-title").textContent = currentCategory;
@@ -346,15 +411,17 @@ function render() {
   $("progress-copy").textContent = `${done} of ${group.length} done · ${percent}%`;
   $("progress-fill").style.width = `${percent}%`;
   const track = document.querySelector(".progress-track");
-if (track) track.setAttribute("aria-valuenow", String(percent));
+  if (track) track.setAttribute("aria-valuenow", String(percent));
+
   const query = $("search").value.trim().toLocaleLowerCase();
-  const visible = group.filter(record =>
-    record.name.toLocaleLowerCase().includes(query) ||
-    (record.style || "").toLocaleLowerCase().includes(query) ||
-    (record.format || "").toLocaleLowerCase().includes(query) ||
-    (record.ink_type || "").toLocaleLowerCase().includes(query) ||
-    (record.edition || "").toLocaleLowerCase().includes(query)
-  );
+  const visible = group.filter(record => {
+    const tags = getRecordTags(record);
+    if (activeTagFilter !== "All" && !tags.includes(activeTagFilter)) return false;
+    if (!query) return true;
+    return record.name.toLocaleLowerCase().includes(query) ||
+      tags.some(t => t.toLocaleLowerCase().includes(query));
+  });
+
   $("shown-count").textContent = `Showing ${visible.length} of ${group.length}`;
   $("empty-state").hidden = visible.length > 0;
   const list = $("items");
@@ -394,9 +461,7 @@ if (track) track.setAttribute("aria-valuenow", String(percent));
     text.textContent = record.name;
     info.appendChild(text);
 
-    const badges = [record.style, record.format, record.ink_type, record.edition]
-      .filter(val => val && val !== "Standard" && val !== "Any");
-
+    const badges = getRecordTags(record);
     if (badges.length > 0) {
       const metaRow = document.createElement("div");
       metaRow.className = "item-badges";
@@ -456,6 +521,8 @@ async function deleteCustom(record) {
   setSaveStatus("Collection removed.");
   render();
 }
+
+injectDynamicControls();
 
 if (!configured) {
   $("setup-message").hidden = false;
