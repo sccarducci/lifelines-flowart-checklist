@@ -1,74 +1,93 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#05331f">
-  <title>Lifelines FlowArt Checklist</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lifelines FlowArt checklist</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
   <script src="config.js"></script>
 </head>
-<body data-category="Trace">
-  <header class="brand">
-    <div class="brand-name">Lifelines <span>FlowArt</span></div>
-    <div class="brand-caption">a little creativity, a lot of calm</div>
+<body>
+  <header class="hero">
+    <h1>Lifelines</h1>
+    <div class="hero-sub">FlowArt</div>
+    <div class="hero-script">checklist</div>
   </header>
-  <main>
-    <section class="account-card" aria-label="Your account">
-      <div id="signed-out">
-        <h1>Your personal checklist</h1>
-        <p>Sign in with your email to save your progress and pick up on any device.</p>
-        <form id="login-form">
-          <label class="sr-only" for="email">Email address</label>
-          <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
-          <button class="primary" type="submit" disabled>Email me a sign-in link</button>
-        </form>
-        <p id="auth-message" class="message" aria-live="polite"></p>
-      </div>
-      <div id="signed-in" hidden>
-        <span class="signed-label">Signed in as <strong id="user-email"></strong></span>
-        <button id="sign-out" class="quiet" type="button">Sign out</button>
-        <span id="save-status" class="save-status" aria-live="polite">Your checklist syncs automatically.</span>
-      </div>
-      <p id="setup-message" class="setup-message">Connect this site to Supabase to enable secure sign-in and cloud-saved checklists. Follow the setup steps in the README.</p>
+
+  <main class="container">
+    <!-- Setup Warning -->
+    <div id="setup-message" class="card warning-card" hidden>
+      Connect this site to Supabase in <code>config.js</code> to enable checklist sync.
+    </div>
+
+    <!-- Sign-In Card -->
+    <section id="signed-out" class="card auth-card">
+      <h2>Your personal checklist</h2>
+      <p class="muted">Sign in to save your progress across devices, or jump right in.</p>
+      <form id="login-form" class="auth-form">
+        <input id="email" type="email" placeholder="you@example.com" required />
+        <button type="submit" class="primary-btn" disabled>Email me a sign-in link</button>
+      </form>
+      <button type="button" id="guest-login-btn" class="guest-btn">Continue without email (Instant Access)</button>
+      <p id="auth-message" class="status-msg"></p>
     </section>
 
+    <!-- Signed-In Status Bar -->
+    <div id="signed-in" class="account-bar" hidden>
+      <div>
+        <span class="muted">Signed in as <strong id="user-email"></strong></span>
+        <span id="save-status" class="sync-note">Your checklist syncs automatically.</span>
+      </div>
+      <button type="button" id="sign-out" class="signout-btn">Sign out</button>
+    </div>
+
+    <!-- Main Canva-Style Checklist -->
     <section id="checklist" hidden>
-      <nav class="tabs" id="tabs" aria-label="Checklist categories"></nav>
-      <header class="title-banner">
-        <div>
-          <h2 id="category-title">Trace</h2>
-          <p id="category-tagline"></p>
+      <!-- 2-Column Color-Coded Category Cards -->
+      <div id="tabs" class="category-grid" role="tablist"></div>
+
+      <!-- Dashed Active Category Banner -->
+      <div class="active-banner">
+        <h2 id="category-title">TRACE</h2>
+        <span id="category-tagline" class="banner-script">to unwind</span>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="progress-wrap">
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="progress-fill" class="progress-fill"></div>
         </div>
-        <div class="progress-copy" id="progress-copy"></div>
-        <div class="progress-track" role="progressbar" aria-label="Category progress" aria-valuemin="0" aria-valuemax="100">
-          <div id="progress-fill"></div>
-        </div>
-      </header>
-      <section class="list-card">
-        <div class="list-tools">
-          <label class="sr-only" for="search">Search collections</label>
-          <input id="search" type="search" placeholder="Search collections…">
-          <span id="shown-count"></span>
-        </div>
-        <ul id="items" class="items"></ul>
-        <p id="empty-state" class="empty-state" hidden>No collections match. Try another search.</p>
-      </section>
-      <details class="add-card">
-        <summary>Add a collection</summary>
-        <form id="add-form" class="add-form">
-          <label class="sr-only" for="new-name">Collection name</label>
-          <input id="new-name" type="text" maxlength="100" placeholder="Collection name" required>
-          <label class="sr-only" for="new-category">Category</label>
+        <div id="progress-copy" class="progress-copy">0 of 0 done</div>
+      </div>
+
+      <!-- Dashed Filter Box (Style, Size, Ink, Edition) -->
+      <div id="filter-panel" class="filter-panel"></div>
+
+      <!-- Search & Count -->
+      <div class="search-row">
+        <input id="search" type="search" placeholder="Search book title..." />
+        <span id="shown-count" class="shown-count"></span>
+      </div>
+
+      <!-- Book Cards Grid -->
+      <ul id="items" class="book-grid"></ul>
+      <div id="empty-state" class="empty-state" hidden>No books match those filters yet!</div>
+
+      <!-- Add Custom Item Box -->
+      <form id="add-form" class="add-card">
+        <h3>Add a personal item</h3>
+        <div class="add-row">
           <select id="new-category"></select>
-          <button class="primary" type="submit">Add collection</button>
-        </form>
-      </details>
+          <input id="new-name" type="text" placeholder="Book or page name..." required />
+          <button type="submit" class="primary-btn">Add</button>
+        </div>
+      </form>
     </section>
   </main>
+
   <script type="module" src="app.js"></script>
 </body>
 </html>
