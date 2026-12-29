@@ -1,7 +1,7 @@
-import { createClient } from "https://esm.sh";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 // YOUR PUBLISHED GOOGLE SHEET CSV LINK:
-const SHEET_CSV_URL = "https://google.com";
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHxyXDUFLk4LfzmVZv2XL50y-3LRvwlStcftwgckOQfgzerw4zvANySPHt3FmczNyNdTxALIMr6x5q/pubhtml";
 
 const categories = ["Trace", "Dot", "Color", "Stitch", "Bonus Pages"];
 const colors = { Trace: "#2a8a3c", Dot: "#1b6bb5", Color: "#6b2fa0", Stitch: "#b0642c", "Bonus Pages": "#d0568a" };
